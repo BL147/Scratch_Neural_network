@@ -57,3 +57,24 @@ def train(X, y, hidden_size=2, learning_rate=0.1, num_iterations=10000):
             print(f"Iteration {i}, Loss: {loss}")
 
     return W1, b1, W2, b2
+
+if __name__ == "__main__":
+    W1, b1, W2, b2 = train(x, y)
+
+    # Test the trained model
+    _, _, _, A2 = forward_pass(x, W1, b1, W2, b2)
+    predictions = (A2 > 0.5).astype(int)
+    print("Predictions:")
+    print(predictions)
+    
+    # Test the model on the training data
+    accuracy = np.mean(predictions == y)
+    print(f"Training Accuracy: {accuracy * 100:.2f}%")
+    
+    
+    #Test on an example input
+    test_input = np.array([[1, 0]])
+    _, _, _, test_output = forward_pass(test_input, W1, b1, W2, b2)
+    test_prediction = (test_output > 0.5).astype(int)
+    print(f"Test Input: {test_input}, Prediction: {test_prediction}")
+    
