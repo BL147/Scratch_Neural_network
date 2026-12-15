@@ -11,9 +11,9 @@ def loss_fn(p, y):
 
 def init_params(input_size, hidden_size, output_size):
     np.random.seed(42)
-    W1 = np.random.randn(input_size, hidden_size) * 0.01
+    W1 = np.random.randn(input_size, hidden_size) 
     b1 = np.zeros((1, hidden_size))
-    W2 = np.random.randn(hidden_size, output_size) * 0.01
+    W2 = np.random.randn(hidden_size, output_size)
     b2 = np.zeros((1, output_size))
     return W1, b1, W2, b2
 
@@ -42,7 +42,7 @@ def update_params(W1, b1, W2, b2, dW1, db1, dW2, db2, learning_rate):
     b2 -= learning_rate * db2
     return W1, b1, W2, b2
 
-def train(X, y, hidden_size=2, learning_rate=0.1, num_iterations=10000):
+def train(X, y, hidden_size=4, learning_rate=0.1, num_iterations=10000):
     input_size = X.shape[1]
     output_size = y.shape[1]
     W1, b1, W2, b2 = init_params(input_size, hidden_size, output_size)
