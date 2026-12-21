@@ -23,4 +23,96 @@ def load_mnist_data():
     
     return (train_images, train_labels), (test_images, test_labels)
 
+def one_hot_encode(labels, num_classes=10):
+    one_hot = np.zeros((labels.size, num_classes))
+    one_hot[np.arange(labels.size), labels] = 1
+    return one_hot
 
+#Functions and cross entropy loss
+def softmax(x):
+    exp_x = np.exp(x - np.max(x, axis=1, keepdims=True))
+    return exp_x / np.sum(exp_x, axis=1, keepdims=True)
+
+def cross_entropy_loss(y_true, y_pred):
+    m = y_true.shape[0]
+    p = softmax(y_pred)
+    log_likelihood = -np.log(p[range(m), y_true])
+    loss = np.sum(log_likelihood) / m
+    return loss
+
+def relu(x):
+    return np.maximum(0, x)
+
+def init_parameters(input_size, hidden_size, output_size):
+    np.random.seed(42)
+    W1 = np.random.randn(input_size, hidden_size) * 0.01
+    b1 = np.zeros((1, hidden_size))
+    W2 = np.random.randn(hidden_size, output_size) * 0.01
+    b2 = np.zeros((1, output_size))
+    return W1, b1, W2, b2
+
+def forward_pass(X, W1, b1, W2, b2):
+    Z1 = np.dot(X, W1) + b1
+    A1 = relu(Z1)
+    Z2 = np.dot(A1, W2) + b2
+    return Z1, A1, Z2
+
+def backward_pass(X, y_true, Z1, A1, Z2, W2):
+    m = X.shape[0]
+    p = softmax(Z2)
+    p[range(m), y_true] -= 1
+    dZ2 = p / m
+    dW2 = np.dot(A1.T, dZ2)
+    db2 = np.sum(dZ2, axis=0, keepdims=True)
+    
+    dA1 = np.dot(dZ2, W2.T)
+    dZ1 = dA1 * (Z1 > 0)
+    dW1 = np.dot(X.T, dZ1)
+    db1 = np.sum(dZ1, axis=0, keepdims=True)
+    
+    return dW1, db1, dW2, db2
+
+def update_parameters(W1, b1, W2, b2, dW1, db1, dW2, db2, learning_rate):
+    W1 -= learning_rate * dW1
+    b1 -= learning_rate * db1
+    W2 -= learning_rate * dW2
+    b2 -= learning_rate * db2
+    return W1, b1, W2, b2
+
+def train(X, y, hidden_size=128, learning_rate=0.01, num_iterations=10000):
+    input_size = X.shape[1]
+    output_size = 10  # Number of classes for MNIST
+    W1, b1, W2, b2 = init_parameters(input_size, hidden_size, output_size)
+
+    for i in range(num_iterations):
+        Z1, A1, Z2 = forward_pass(X, W1, b1, W2, b2)
+        loss = cross_entropy_loss(y, Z2)
+        dW1, db1, dW2, db2 = backward_pass(X, y, Z1, A1, Z2, W2)
+        W1, b1, W2, b2 = update_parameters(W1, b1, W2, b2, dW1, db1, dW2, db2, learning_rate)
+
+        if i % 1000 == 0:
+            print(f"Iteration {i}, Loss: {loss}")
+
+    return W1, b1, W2, b2
+
+def predict(X, W1, b1, W2, b2):
+    _, _, Z2 = forward_pass(X, W1, b1, W2, b2)
+    predictions = np.argmax(softmax(Z2), axis=1)
+    return predictions
+
+def evaluate(X, y, W1, b1, W2, b2):
+    predictions = predict(X, W1, b1, W2, b2)
+    accuracy = np.mean(predictions == y)
+    return accuracy
+
+if __name__ == "__main__":
+    (train_images, train_labels), (test_images, test_labels) = load_mnist_data()
+    train_labels_one_hot = one_hot_encode(train_labels)
+    
+    W1, b1, W2, b2 = train(train_images, train_labels, hidden_size=128, learning_rate=0.01, num_iterations=10000)
+    
+    train_accuracy = evaluate(train_images, train_labels, W1, b1, W2, b2)
+    test_accuracy = evaluate(test_images, test_labels, W1, b1, W2, b2)
+    
+    print(f"Training Accuracy: {train_accuracy * 100:.2f}%")
+    print(f"Test Accuracy: {test_accuracy * 100:.2f}%")
