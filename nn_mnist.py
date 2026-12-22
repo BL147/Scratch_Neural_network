@@ -45,9 +45,9 @@ def relu(x):
 
 def init_parameters(input_size, hidden_size, output_size):
     np.random.seed(42)
-    W1 = np.random.randn(input_size, hidden_size) * 0.01
+    W1 = np.random.randn(input_size, hidden_size) * np.sqrt(2 / input_size)
     b1 = np.zeros((1, hidden_size))
-    W2 = np.random.randn(hidden_size, output_size) * 0.01
+    W2 = np.random.randn(hidden_size, output_size) * np.sqrt(2 / hidden_size)
     b2 = np.zeros((1, output_size))
     return W1, b1, W2, b2
 
@@ -79,19 +79,27 @@ def update_parameters(W1, b1, W2, b2, dW1, db1, dW2, db2, learning_rate):
     b2 -= learning_rate * db2
     return W1, b1, W2, b2
 
-def train(X, y, hidden_size=128, learning_rate=0.01, num_iterations=10000):
+def train(X, y, hidden_size=128, learning_rate=0.1, epochs=10, batch_size=64):
     input_size = X.shape[1]
     output_size = 10  # Number of classes for MNIST
     W1, b1, W2, b2 = init_parameters(input_size, hidden_size, output_size)
+    m = X.shape[0]
 
-    for i in range(num_iterations):
-        Z1, A1, Z2 = forward_pass(X, W1, b1, W2, b2)
-        loss = cross_entropy_loss(y, Z2)
-        dW1, db1, dW2, db2 = backward_pass(X, y, Z1, A1, Z2, W2)
-        W1, b1, W2, b2 = update_parameters(W1, b1, W2, b2, dW1, db1, dW2, db2, learning_rate)
+    for epoch in range(epochs):
+        indices = np.random.permutation(m)
+        for start in range(0, m, batch_size):
+            batch_indices = indices[start:start + batch_size]
+            X_batch = X[batch_indices]
+            y_batch = y[batch_indices]
 
-        if i % 1000 == 0:
-            print(f"Iteration {i}, Loss: {loss}")
+            Z1, A1, Z2 = forward_pass(X_batch, W1, b1, W2, b2)
+            dW1, db1, dW2, db2 = backward_pass(X_batch, y_batch, Z1, A1, Z2, W2)
+            W1, b1, W2, b2 = update_parameters(W1, b1, W2, b2, dW1, db1, dW2, db2, learning_rate)
+
+        _, _, Z2_full = forward_pass(X, W1, b1, W2, b2)
+        loss = cross_entropy_loss(y, Z2_full)
+        train_accuracy = evaluate(X, y, W1, b1, W2, b2)
+        print(f"Epoch {epoch + 1}/{epochs}  Loss: {loss:.4f}  Train accuracy: {train_accuracy * 100:.2f}%")
 
     return W1, b1, W2, b2
 
@@ -107,9 +115,8 @@ def evaluate(X, y, W1, b1, W2, b2):
 
 if __name__ == "__main__":
     (train_images, train_labels), (test_images, test_labels) = load_mnist_data()
-    train_labels_one_hot = one_hot_encode(train_labels)
     
-    W1, b1, W2, b2 = train(train_images, train_labels, hidden_size=128, learning_rate=0.01, num_iterations=10000)
+    W1, b1, W2, b2 = train(train_images, train_labels, hidden_size=128, learning_rate=0.1, epochs=10)
     
     train_accuracy = evaluate(train_images, train_labels, W1, b1, W2, b2)
     test_accuracy = evaluate(test_images, test_labels, W1, b1, W2, b2)
